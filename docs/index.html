@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Free DMARC Report Viewer: Read Aggregate XML, GZ, ZIP and EML Reports</title><meta name="description" content="Open DMARC aggregate reports (XML, .gz, .zip or the .eml email) and see which sending sources pass or fail DMARC. Free, no signup, and files never leave your browser."><meta name="robots" content="index, follow"><link rel="canonical" href="https://elisha-dmarc-viewer.domainposture-hq.workers.dev/"><meta property="og:title" content="Free DMARC Report Viewer: Read Aggregate XML, GZ, ZIP and EML Reports"><meta property="og:description" content="Open DMARC aggregate reports (XML, .gz, .zip or the .eml email) and see which sending sources pass or fail DMARC. Free, no signup, and files never leave your browser."><meta property="og:type" content="website"><meta property="og:url" content="https://elisha-dmarc-viewer.domainposture-hq.workers.dev/"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap"><a class="logo" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f766e"/><path d="M7 21l5-6 4 3 4-7 5 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="9" r="2.2" fill="#fde68a"/></svg><span>DMARC Report Viewer</span></a><nav class="topnav" aria-label="Main"><a href="#viewer">Viewer</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://domainposture.domainposture-hq.workers.dev/">DomainPosture</a><a href="privacy.html">Privacy</a></nav></div></header><main id="main"><div class="wrap">
+<section class="hero" id="viewer">
+  <div>
+    <h1>Read your DMARC aggregate reports</h1>
+    <p class="lead">Drop the DMARC reports that Google, Microsoft, Yahoo and other mailbox providers send you. See every sending source, how many messages passed or failed DMARC, and which sources need DKIM or SPF fixes.</p>
+    <ul class="badges"><li>XML, .xml.gz, .zip and .eml</li><li>Several reports at once</li><li>No signup</li><li>Files stay in your browser</li></ul>
+    <p class="hint mt16">Aggregate reports are the XML files sent to the address in the <span class="mono">rua=</span> tag of your DMARC record.</p>
+  </div>
+  <div class="card">
+    <div class="drop" id="drop">
+      <h2 class="drop-title">Drop report files here</h2>
+      <p class="hint">or choose them from your device</p>
+      <div class="actions">
+        <button class="btn btn-primary" id="pickBtn" type="button">Choose files</button>
+        <button class="btn btn-secondary" id="sampleBtn" type="button">Try a sample report</button>
+      </div>
+      <input id="fileInput" type="file" multiple accept=".xml,.gz,.gzip,.zip,.eml,text/xml,application/xml,application/gzip,application/zip,message/rfc822" hidden aria-label="DMARC report files">
+      <p class="hint mt12">Up to 25 MB per file. Nothing is uploaded.</p>
+    </div>
+    <div id="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="block" id="results" hidden aria-labelledby="resultsTitle">
+  <div class="msg info" id="sampleBanner" hidden>Sample report. These numbers are made up for example.com and do not describe a real domain.</div>
+  <div class="results-head">
+    <div><h2 id="resultsTitle">Report summary</h2><p class="small m0" id="meta"></p></div>
+    <div class="actions m0">
+      <button class="btn btn-secondary btn-sm" id="moreBtn" type="button">Add more reports</button>
+      <button class="btn btn-secondary btn-sm" id="csvBtn" type="button">Download CSV</button>
+      <button class="btn btn-secondary btn-sm" id="clearBtn" type="button">Clear</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar" aria-hidden="true"><span id="passbar"></span></div>
+
+  <h3 class="mt26">Domains</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Domain</th><th>Published policy</th><th class="num">Reports</th><th class="num">Messages</th><th class="num">DMARC pass</th><th class="num">Failed</th></tr></thead>
+    <tbody id="domainRows"></tbody>
+  </table></div>
+
+  <h3 class="mt26">Sending sources</h3>
+  <p class="small">A message passes DMARC when DKIM or SPF passes and is aligned with the Header From domain, as evaluated by the reporter.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Source IP</th><th>Domain</th><th>DMARC</th><th class="num">Messages</th><th class="num">Pass</th><th class="num">Fail</th><th class="num">DKIM aligned</th><th class="num">SPF aligned</th><th>Disposition</th><th>Authentication</th><th>Reported by</th></tr></thead>
+    <tbody id="sourceRows"></tbody>
+  </table></div>
+
+  <div class="grid2 mt26">
+    <div class="card"><h3>What to do next</h3><ul class="steps" id="nextSteps"></ul></div>
+    <div class="card"><h3>Check the domain's DNS setup</h3><p>Reports show what receivers saw. To check the records themselves, DomainPosture has free tools for DMARC, SPF lookup limits and DKIM selectors, with copy-paste fixes.</p><p><a class="btn btn-secondary" href="https://domainposture.domainposture-hq.workers.dev/tools/dmarc-checker">Open the free DMARC checker</a></p></div>
+  </div>
+</section>
+
+<section class="block" id="how">
+  <h2>How it works</h2>
+  <div class="grid2">
+    <div class="card"><ol class="steps"><li>Find the DMARC aggregate reports in the mailbox listed as <span class="mono">rua</span> in your DMARC record. They usually arrive daily as .zip or .gz attachments.</li><li>Save the attachment, or the whole email as .eml, and drop it here. You can drop several days or several reporters at once.</li><li>Review the sources that fail, fix DKIM or SPF for services you use, and export the table as CSV.</li></ol></div>
+    <div class="card"><h3>Private by design</h3><p>The files are read and parsed by your own browser. They are not uploaded, stored or logged by this site. Closing the page clears the results.</p><p class="small">The page loads fonts from Google Fonts, which receives your IP address like any web font request.</p></div>
+  </div>
+</section>
+
+<section class="block" id="monitor">
+  <h2>Want this checked every day?</h2>
+  <p>DomainPosture monitors DMARC, SPF, DKIM, SSL and domain expiry every day and explains each fix in plain English. Paid plans are billed through Polar.</p>
+  <div class="plans">
+    <div class="plan"><h3>Free</h3><div class="price">$0</div><ul><li>2 monitored domains</li><li>Unlimited free tool checks</li></ul><a class="btn btn-secondary" href="https://domainposture.domainposture-hq.workers.dev/signup">Start free</a></div>
+    <div class="plan"><h3>Pro</h3><div class="price">$49<span class="small">/mo</span></div><ul><li>25 monitored domains</li><li>Daily DMARC, SPF, DKIM, SSL and expiry checks</li><li>Printable PDF posture reports</li></ul><a class="btn btn-primary" href="https://domainposture.domainposture-hq.workers.dev/pricing" rel="nofollow">Subscribe to Pro</a></div>
+    <div class="plan"><h3>Team</h3><div class="price">$149<span class="small">/mo</span></div><ul><li>150 monitored domains</li><li>Client grouping and agency dashboard</li><li>Branded client PDF reports</li></ul><a class="btn btn-secondary" href="https://domainposture.domainposture-hq.workers.dev/pricing" rel="nofollow">Subscribe to Team</a></div>
+    <div class="plan"><h3>Agency / MSP</h3><div class="price">$299<span class="small">/mo</span></div><ul><li>500 monitored domains</li><li>Unlimited client folders and branded reports</li></ul><a class="btn btn-secondary" href="https://domainposture.domainposture-hq.workers.dev/pricing" rel="nofollow">Subscribe to Agency</a></div>
+  </div>
+  <p class="hint mt10">Subscribe buttons open DomainPosture's secure Polar checkout. See <a href="https://domainposture.domainposture-hq.workers.dev/pricing">DomainPosture pricing</a> for full plan details.</p>
+</section>
+
+<section class="block faq" id="faq">
+  <h2>FAQ</h2>
+  <details><summary>Where do DMARC aggregate reports come from?</summary><p>If your DMARC record includes a <span class="mono">rua=mailto:</span> address, mailbox providers send daily XML reports about messages that used your domain. They are usually attached as .zip or .xml.gz files.</p></details>
+  <details><summary>Which files can I open?</summary><p>Plain XML reports, gzip files (.gz), ZIP files (.zip), and saved report emails (.eml) with the report attached. You can select several files at once.</p></details>
+  <details><summary>Are my reports uploaded?</summary><p>No. The viewer reads the files in your browser. The site has no upload endpoint, database or analytics.</p></details>
+  <details><summary>Does a failed result mean my email is broken?</summary><p>Not always. Forwarding and mailing lists often break SPF, and unknown sources can be spoofing. Check whether each failing source is a service you use before changing your policy.</p></details>
+  <details><summary>Does this tool receive reports or change DNS?</summary><p>No. It only reads report files you provide. It does not host a reporting mailbox and does not change DNS records.</p></details>
+</section>
+<script type="application/xml" id="sampleReport"><?xml version="1.0" encoding="UTF-8"?>
+<feedback>
+  <report_metadata>
+    <org_name>google.com</org_name>
+    <email>noreply-dmarc-support@google.com</email>
+    <report_id>sample-0001</report_id>
+    <date_range><begin>1798502400</begin><end>1798588799</end></date_range>
+  </report_metadata>
+  <policy_published>
+    <domain>example.com</domain>
+    <adkim>r</adkim>
+    <aspf>r</aspf>
+    <p>none</p>
+    <sp>none</sp>
+    <pct>100</pct>
+  </policy_published>
+  <record>
+    <row><source_ip>192.0.2.10</source_ip><count>1840</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row>
+    <identifiers><header_from>example.com</header_from><envelope_from>example.com</envelope_from></identifiers>
+    <auth_results><dkim><domain>example.com</domain><selector>google</selector><result>pass</result></dkim><spf><domain>example.com</domain><scope>mfrom</scope><result>pass</result></spf></auth_results>
+  </record>
+  <record>
+    <row><source_ip>192.0.2.25</source_ip><count>312</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>fail</spf></policy_evaluated></row>
+    <identifiers><header_from>example.com</header_from><envelope_from>bounce.mailer.example</envelope_from></identifiers>
+    <auth_results><dkim><domain>example.com</domain><selector>s1</selector><result>pass</result></dkim><spf><domain>bounce.mailer.example</domain><scope>mfrom</scope><result>pass</result></spf></auth_results>
+  </record>
+  <record>
+    <row><source_ip>198.51.100.77</source_ip><count>96</count><policy_evaluated><disposition>none</disposition><dkim>fail</dkim><spf>fail</spf></policy_evaluated></row>
+    <identifiers><header_from>example.com</header_from><envelope_from>example.com</envelope_from></identifiers>
+    <auth_results><dkim><domain>newsletter.example</domain><selector>k1</selector><result>pass</result></dkim><spf><domain>example.com</domain><scope>mfrom</scope><result>softfail</result></spf></auth_results>
+  </record>
+  <record>
+    <row><source_ip>203.0.113.200</source_ip><count>41</count><policy_evaluated><disposition>none</disposition><dkim>fail</dkim><spf>fail</spf></policy_evaluated></row>
+    <identifiers><header_from>example.com</header_from></identifiers>
+    <auth_results><spf><domain>example.com</domain><scope>mfrom</scope><result>fail</result></spf></auth_results>
+  </record>
+  <record>
+    <row><source_ip>203.0.113.15</source_ip><count>18</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>fail</spf><reason><type>forwarded</type><comment>forwarded by mailing list</comment></reason></policy_evaluated></row>
+    <identifiers><header_from>example.com</header_from><envelope_from>list.example.org</envelope_from></identifiers>
+    <auth_results><dkim><domain>example.com</domain><selector>google</selector><result>pass</result></dkim><spf><domain>list.example.org</domain><scope>mfrom</scope><result>pass</result></spf></auth_results>
+  </record>
+</feedback></script>
+<script type="module" src="app.js"></script>
+</div></main><footer class="site"><div class="wrap"><div>DMARC Report Viewer by Elisha Fox. Free, and it runs in your browser.</div><div><a href="privacy.html">Privacy</a> · <a href="https://domainposture.domainposture-hq.workers.dev/privacy">DomainPosture privacy</a> · <a href="mailto:elishafox2468@gmail.com">Contact</a></div></div></footer></body></html>
